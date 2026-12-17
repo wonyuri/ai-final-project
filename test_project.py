@@ -1,6 +1,8 @@
+import csv
+
 import pytest
 
-from main import 읽기, 정제, 찾기, 항목_검색하기
+from main import 읽기, 정제, 찾기, 항목_검색하기, CSV로_저장하기
 
 
 설정 = {
@@ -109,4 +111,34 @@ def test_없는_파일은_에러가_난다(tmp_path):
 
     with pytest.raises(FileNotFoundError):
         읽기(str(없는_파일))
+
+
+def test_CSV_저장은_항목별_집계와_평균을_기록한다(tmp_path):
+    남김 = [
+        ("2026-03-01", "식비", 10000),
+        ("2026-03-02", "교통", 2000),
+        ("2026-03-03", "식비", 15000),
+    ]
+    경로 = tmp_path / "결과.csv"
+
+    CSV로_저장하기(남김, str(경로))
+
+    with 경로.open(encoding="utf-8-sig", newline="") as 파일:
+        결과 = list(csv.DictReader(파일))
+
+    assert 결과 == [
+        {"항목": "식비", "합계": "25000", "건수": "2", "최댓값": "15000", "평균": "12500.0"},
+        {"항목": "교통", "합계": "2000", "건수": "1", "최댓값": "2000", "평균": "2000.0"},
+    ]
+
+
+def test_분석할_데이터가_없어도_CSV_헤더를_저장한다(tmp_path):
+    경로 = tmp_path / "빈결과.csv"
+
+    CSV로_저장하기([], str(경로))
+
+    with 경로.open(encoding="utf-8-sig", newline="") as 파일:
+        reader = csv.reader(파일)
+        assert next(reader) == ["항목", "합계", "건수", "최댓값", "평균"]
+        assert list(reader) == []
 
